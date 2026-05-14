@@ -1,0 +1,342 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.wrap { padding: 20px 0 32px; }
+h2.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+.phase-row { display: flex; gap: 14px; margin-bottom: 10px; align-items: flex-start; }
+.phase-num { min-width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; cursor: pointer; flex-shrink: 0; margin-top: 2px; transition: transform .15s; }
+.phase-num:hover { transform: scale(1.1); }
+.phase-card { flex: 1; border: 0.5px solid var(--color-border-tertiary); border-radius: 10px; overflow: hidden; cursor: pointer; transition: border-color .2s; }
+.phase-card:hover { border-color: var(--color-border-secondary); }
+.phase-card.open { border-color: var(--color-border-primary); }
+.phase-header { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; gap: 10px; }
+.phase-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.phase-goal { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.phase-badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+.chevron { color: var(--color-text-tertiary); font-size: 13px; transition: transform .2s; flex-shrink: 0; }
+.phase-card.open .chevron { transform: rotate(180deg); }
+.phase-body { display: none; padding: 0 14px 14px; border-top: 0.5px solid var(--color-border-tertiary); }
+.phase-card.open .phase-body { display: block; }
+.section-label { font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 6px; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 12px; padding: 3px 9px; border-radius: 20px; font-family: var(--font-mono); }
+.tag.tech { background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+.tag.file { background: var(--color-background-info); color: var(--color-text-info); border: 0.5px solid var(--color-border-info); }
+.checklist { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.checklist li { font-size: 13px; color: var(--color-text-secondary); display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+.checklist li::before { content: "✓"; color: var(--color-text-success); font-size: 12px; margin-top: 1px; flex-shrink: 0; }
+.milestone { margin-top: 10px; padding: 8px 12px; background: var(--color-background-secondary); border-radius: 8px; font-size: 12px; color: var(--color-text-secondary); border-left: 3px solid; }
+.connector { width: 0.5px; background: var(--color-border-tertiary); height: 10px; margin: 0 0 10px 17px; }
+.legend { display: flex; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+</style>
+<div class="wrap">
+  <h2 class="sr-only">DeerFlow 从零实现学习路线图，共10个阶段，从基础 Chatbox 到完整 Super Agent</h2>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#5DCAA5"></div>核心必做</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#378ADD"></div>重要扩展</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#EF9F27"></div>稳定性</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7F77DD"></div>高级特性</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#888780"></div>生产化</div>
+  </div>
+
+  <div id="phases"></div>
+</div>
+
+<script>
+const phases = [
+  {
+    num: 1,
+    color: "#1D9E75",
+    bg: "#E1F5EE",
+    badge: "核心 MVP",
+    badgeBg: "#9FE1CB",
+    badgeColor: "#085041",
+    title: "基础 Chatbox 跑通",
+    goal: "前端发消息 → LangGraph 处理 → SSE 流式返回",
+    week: "第 1-2 周",
+    deliverable: "一个可以打字聊天、看到流式输出的页面",
+    milestoneColor: "#1D9E75",
+    tasks: [
+      "Next.js 项目 + 一个 ChatInput 组件 + MessageList 组件",
+      "FastAPI 后端，单个 /chat 端点，接收 {message, thread_id}",
+      "LangGraph StateGraph：单节点 chatbot（不含工具）",
+      "SSE 流式输出：后端 StreamingResponse，前端 ReadableStream",
+      "验证：能看到逐字输出，无需任何持久化"
+    ],
+    tech: ["Next.js", "FastAPI", "LangGraph StateGraph", "SSE / StreamingResponse", "langchain-openai"],
+    files: ["app/page.tsx", "api/chat.py", "graph/chatbot.py"],
+    milestone: "里程碑：刷新页面，随便问一句，能看到 AI 逐字回复"
+  },
+  {
+    num: 2,
+    color: "#1D9E75",
+    bg: "#E1F5EE",
+    badge: "核心 MVP",
+    badgeBg: "#9FE1CB",
+    badgeColor: "#085041",
+    title: "多轮对话 + Thread 管理",
+    goal: "用 thread_id 区分会话，支持上下文记忆",
+    week: "第 2-3 周",
+    deliverable: "侧边栏显示多个会话，切换后历史消息保留",
+    milestoneColor: "#1D9E75",
+    tasks: [
+      "前端：会话列表组件，点击切换 thread_id",
+      "后端：LangGraph MemorySaver（内存 checkpointer）",
+      "每次调用传入 config={configurable:{thread_id:'xxx'}}",
+      "LangGraph 自动维护 messages 列表实现多轮对话",
+      "前端：加载历史消息（GET /threads/{id}/messages）"
+    ],
+    tech: ["MemorySaver", "thread_id", "LangGraph checkpointer", "add_messages reducer"],
+    files: ["api/threads.py", "store/conversations.ts"],
+    milestone: "里程碑：刷新页面后切回旧会话，AI 还记得之前说过的话"
+  },
+  {
+    num: 3,
+    color: "#185FA5",
+    bg: "#E6F1FB",
+    badge: "重要扩展",
+    badgeBg: "#B5D4F4",
+    badgeColor: "#042C53",
+    title: "工具调用（Tools）",
+    goal: "Agent 能主动搜索网络、调用外部 API",
+    week: "第 3-4 周",
+    deliverable: "问「今天天气」时 agent 自动调用搜索工具",
+    milestoneColor: "#185FA5",
+    tasks: [
+      "接入 Tavily 搜索（或 DuckDuckGo）作为第一个工具",
+      "LangGraph 加入 ToolNode，graph 变为 agent → tools → agent 循环",
+      "前端：显示工具调用状态（搜索中…、结果：…）",
+      "流式输出中区分 AI 文字 vs 工具调用事件",
+      "加入 should_continue 条件边，支持多步工具调用"
+    ],
+    tech: ["LangGraph ToolNode", "tavily-python", "bind_tools", "messages SSE events", "conditional edges"],
+    files: ["tools/search.py", "graph/agent.py"],
+    milestone: "里程碑：问「搜一下 LangGraph 最新版本」，agent 真的去搜了并显示结果"
+  },
+  {
+    num: 4,
+    color: "#185FA5",
+    bg: "#E6F1FB",
+    badge: "重要扩展",
+    badgeBg: "#B5D4F4",
+    badgeColor: "#042C53",
+    title: "数据持久化（内存 → 数据库）",
+    goal: "重启后数据不丢失，从 MemorySaver 迁移到 SQLite",
+    week: "第 4-5 周",
+    deliverable: "服务重启后，历史会话和消息依然存在",
+    milestoneColor: "#185FA5",
+    tasks: [
+      "用 LangGraph SqliteSaver 替换 MemorySaver",
+      "会话元数据（标题、创建时间）存入 SQLite 独立表",
+      "前端：会话列表从 API 读取，不再依赖内存",
+      "（可选）迁移脚本：MemorySaver → SqliteSaver",
+      "理解 LangGraph checkpoint 结构（channel_values、versions）"
+    ],
+    tech: ["SqliteSaver", "SQLAlchemy", "Alembic migration", "LangGraph checkpoint schema"],
+    files: ["db/models.py", "db/session.py", "api/threads.py"],
+    milestone: "里程碑：kill -9 重启服务，历史消息全在，接着聊没有感知"
+  },
+  {
+    num: 5,
+    color: "#BA7517",
+    bg: "#FAEEDA",
+    badge: "稳定性",
+    badgeBg: "#FAC775",
+    badgeColor: "#412402",
+    title: "容灾 & 网络稳定性",
+    goal: "LLM 超时/限流时优雅降级，前端断线自动重连",
+    week: "第 5-6 周",
+    deliverable: "网络抖动时用户看到友好提示而非白屏崩溃",
+    milestoneColor: "#BA7517",
+    tasks: [
+      "后端：tenacity 重试（LLM API 503/429 自动 retry，指数退避）",
+      "后端：asyncio.timeout 给每次 LLM 调用加 30s 超时",
+      "前端：SSE 断线检测 + 自动重连（EventSource reconnect）",
+      "前端：Error Boundary + 友好错误提示组件",
+      "后端：全局异常处理中间件，返回结构化 error JSON"
+    ],
+    tech: ["tenacity", "asyncio.timeout", "EventSource onerror", "React Error Boundary", "FastAPI exception_handler"],
+    files: ["utils/retry.py", "middleware/error.py", "components/ErrorBoundary.tsx"],
+    milestone: "里程碑：手动关掉 LLM API Key，前端显示「服务暂时不可用，请稍后重试」"
+  },
+  {
+    num: 6,
+    color: "#BA7517",
+    bg: "#FAEEDA",
+    badge: "稳定性",
+    badgeBg: "#FAC775",
+    badgeColor: "#412402",
+    title: "Gateway API 分离 + Nginx",
+    goal: "拆分 LangGraph Server 和 REST 管理 API，加 Nginx 代理",
+    week: "第 6-7 周",
+    deliverable: "架构与 DeerFlow 对齐：nginx → langgraph + gateway",
+    milestoneColor: "#BA7517",
+    tasks: [
+      "独立 Gateway FastAPI 服务（port 8001）：模型列表、配置管理",
+      "LangGraph Server 专注 agent 运行（port 2024，langgraph dev）",
+      "Nginx 配置：/api/langgraph/* → 2024，/api/* → 8001，/ → 3000",
+      "环境变量管理（.env 文件，pydantic-settings 读取）",
+      "健康检查端点：GET /health 返回各服务状态"
+    ],
+    tech: ["nginx reverse proxy", "langgraph dev CLI", "pydantic-settings", "docker-compose basics"],
+    files: ["nginx.conf", "gateway/app.py", "gateway/routers/models.py"],
+    milestone: "里程碑：只通过 localhost:2026 访问，nginx 按路由分发到不同服务"
+  },
+  {
+    num: 7,
+    color: "#534AB7",
+    bg: "#EEEDFE",
+    badge: "高级特性",
+    badgeBg: "#AFA9EC",
+    badgeColor: "#26215C",
+    title: "中间件链 + 规划模式",
+    goal: "实现 DeerFlow 的 Middleware 机制和 Plan Mode",
+    week: "第 7-9 周",
+    deliverable: "「请帮我写一份关于 XX 的报告」时 agent 先出计划再执行",
+    milestoneColor: "#534AB7",
+    tasks: [
+      "设计 Middleware 接口（before_invoke / after_invoke 钩子）",
+      "实现 TitleMiddleware：第一次对话后自动生成会话标题",
+      "实现 TodoListMiddleware：Plan Mode 下维护待办步骤列表",
+      "Plan Mode 流程：is_plan_mode=true → 先输出计划 → 逐步执行",
+      "前端：显示规划步骤进度（步骤 1/3 完成…）"
+    ],
+    tech: ["Middleware pattern", "LangGraph interrupt", "human-in-the-loop", "structured plan output"],
+    files: ["middlewares/base.py", "middlewares/title.py", "middlewares/todo.py"],
+    milestone: "里程碑：问一个复杂问题，AI 先输出「我的计划：1. 2. 3.」再逐步执行"
+  },
+  {
+    num: 8,
+    color: "#534AB7",
+    bg: "#EEEDFE",
+    badge: "高级特性",
+    badgeBg: "#AFA9EC",
+    badgeColor: "#26215C",
+    title: "子 Agent 系统（Sub-Agents）",
+    goal: "主 agent 能并发派发子任务，结果聚合",
+    week: "第 9-11 周",
+    deliverable: "「同时查一下 A 和 B 两件事」时两个子 agent 并行工作",
+    milestoneColor: "#534AB7",
+    tasks: [
+      "定义 task() 工具：主 agent 调用它派发子任务",
+      "SubAgent 执行器：asyncio 后台任务池，最多 3 个并发",
+      "子 agent 独立 graph，自己的工具集和 checkpointer",
+      "SSE 事件扩展：subagent_start、subagent_done 事件类型",
+      "前端：展示子 agent 运行状态面板"
+    ],
+    tech: ["asyncio.gather", "background tasks", "nested LangGraph", "SSE event types", "thread pool"],
+    files: ["subagents/executor.py", "subagents/registry.py", "tools/task.py"],
+    milestone: "里程碑：「帮我同时搜索 Python 和 Go 的最新版本」，两个搜索并行完成"
+  },
+  {
+    num: 9,
+    color: "#534AB7",
+    bg: "#EEEDFE",
+    badge: "高级特性",
+    badgeBg: "#AFA9EC",
+    badgeColor: "#26215C",
+    title: "长期记忆（Memory）",
+    goal: "跨会话记住用户偏好和重要信息",
+    week: "第 11-13 周",
+    deliverable: "新会话开始时 AI 已经知道你的技术栈和偏好",
+    milestoneColor: "#534AB7",
+    tasks: [
+      "对话结束后异步触发记忆提取（LLM 分析本次对话）",
+      "结构化记忆格式：用户背景、偏好、事实、历史摘要",
+      "记忆注入系统 Prompt：每次对话开头附加相关记忆",
+      "防重复机制：相同事实不重复写入",
+      "记忆管理 UI：查看/编辑/删除记忆条目"
+    ],
+    tech: ["async memory extraction", "structured LLM output", "JSON storage / SQLite", "debounced updates"],
+    files: ["memory/extractor.py", "memory/store.py", "memory/injector.py"],
+    milestone: "里程碑：第二天新开会话，AI 说「根据之前的对话，我知道你在用 Python + FastAPI…」"
+  },
+  {
+    num: 10,
+    color: "#5F5E5A",
+    bg: "#F1EFE8",
+    badge: "生产化",
+    badgeBg: "#D3D1C7",
+    badgeColor: "#2C2C2A",
+    title: "Docker 化 + 监控 + 安全",
+    goal: "一键部署，可观测，有鉴权",
+    week: "第 13 周+",
+    deliverable: "docker compose up 启动完整服务，LangSmith 可以看到每次调用",
+    milestoneColor: "#5F5E5A",
+    tasks: [
+      "Docker Compose：frontend + langgraph + gateway + nginx 四个容器",
+      "LangSmith 集成（LANGSMITH_TRACING=true）：追踪每次 LLM 调用",
+      "Rate limiting：slowapi 对 /chat 限速（每用户 10 req/min）",
+      "简单 API Key 鉴权（Bearer token，nginx 层或 FastAPI 中间件）",
+      "PostgreSQL 替换 SQLite（AsyncPG + LangGraph AsyncPostgresSaver）"
+    ],
+    tech: ["Docker Compose", "LangSmith", "slowapi rate limit", "AsyncPG", "AsyncPostgresSaver"],
+    files: ["docker-compose.yml", "Dockerfile", ".env.production"],
+    milestone: "里程碑：服务器上 docker compose up，朋友用你给的 API Key 访问"
+  }
+];
+
+function buildPhases() {
+  const container = document.getElementById('phases');
+  phases.forEach((p, i) => {
+    const connector = i > 0 ? `<div class="connector"></div>` : '';
+    const row = document.createElement('div');
+    row.innerHTML = `
+      ${connector}
+      <div class="phase-row">
+        <div class="phase-num" style="background:${p.bg};color:${p.color};border:1.5px solid ${p.color}30" onclick="toggle(${i})">${p.num}</div>
+        <div class="phase-card" id="card-${i}" onclick="toggle(${i})">
+          <div class="phase-header">
+            <div>
+              <div class="phase-title">${p.title}</div>
+              <div class="phase-goal">${p.goal}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+              <span class="phase-badge" style="background:${p.badgeBg};color:${p.badgeColor}">${p.badge}</span>
+              <span class="phase-badge" style="background:var(--color-background-secondary);color:var(--color-text-tertiary)">${p.week}</span>
+              <span class="chevron">▼</span>
+            </div>
+          </div>
+          <div class="phase-body">
+            <div class="section-label">交付物</div>
+            <p style="font-size:13px;color:var(--color-text-secondary);margin-bottom:4px">${p.deliverable}</p>
+
+            <div class="section-label">具体任务</div>
+            <ul class="checklist">
+              ${p.tasks.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+
+            <div class="section-label">关键技术</div>
+            <div class="tag-row">
+              ${p.tech.map(t => `<span class="tag tech">${t}</span>`).join('')}
+            </div>
+
+            <div class="section-label">核心文件</div>
+            <div class="tag-row">
+              ${p.files.map(f => `<span class="tag file">${f}</span>`).join('')}
+            </div>
+
+            <div class="milestone" style="border-color:${p.milestoneColor}">
+              ${p.milestone}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function toggle(i) {
+  const card = document.getElementById('card-' + i);
+  card.classList.toggle('open');
+}
+
+buildPhases();
+// Open phase 1 by default
+document.getElementById('card-0').classList.add('open');
+</script>

@@ -1,0 +1,53 @@
+# 本地环境变量文件通常包含密钥或本机地址，不应提交到仓库。
+# .env.example 是给其他开发者参考的模板，所以需要显式保留。
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python / FastAPI 运行时产物
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Python 虚拟环境目录体积较大，并且每台机器都可以按 requirements.txt 重新安装。
+.venv/
+venv/
+env/
+ENV/
+backend/.venv/
+
+# Node / Next.js 依赖和构建产物
+node_modules/
+frontend/node_modules/
+.next/
+frontend/.next/
+frontend/.next-dev/
+out/
+frontend/out/
+.turbo/
+frontend/.turbo/
+.vercel/
+frontend/.vercel/
+
+# 日志和本地调试输出
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.dev-logs/
+frontend/.dev-logs/
+backend/.dev-logs/
+
+# 编辑器和操作系统生成的本地文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
